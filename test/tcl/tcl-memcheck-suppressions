@@ -1,0 +1,13 @@
+{
+    libdb_tcl_test_ignore_leaks_in_tcl_so
+    Memcheck:Leak
+    ...
+    obj:*libtcl*.so
+}
+{
+    libdb_tcl_test_ignore_leaks_in_dlopen
+    Memcheck:Leak
+    ...
+    fun:dlopen_doit
+}
+

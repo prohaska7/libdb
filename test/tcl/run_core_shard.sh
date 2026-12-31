@@ -47,6 +47,8 @@ if [ -z "$TCLSH" ]; then
 	fi
 fi
 TCL_TIMEOUT=${TCL_TIMEOUT:-1200}
+VALGRIND=${VALGRIND:-0}
+VERBOSE=${VERBOSE:-0}
 
 # shard_tests SHARD -- print the shard's work, one "runner method test" per line.
 #   runner: method  -> run_method $method $test          (verdict test-method)
@@ -118,11 +120,19 @@ if {[catch {$call} res]} {
 TCL
 
 	rc=0
-	( cd "$(pwd)" && timeout "$TCL_TIMEOUT" "$TCLSH" "$script" ) > "$out" 2>&1 || rc=$?
+        VGCMD=""
+        if [ $VALGRIND != 0 ] ; then
+            VGCMD="valgrind --leak-check=full --show-reachable=yes --track-origins=yes --suppressions=$HERE/tcl-memcheck-suppressions --error-exitcode=1"
+        fi
+        if [ $VERBOSE != 0 ] ; then
+            echo timeout "$TCL_TIMEOUT" "$VGCMD" "$TCLSH" "$script"
+        fi
+	( cd "$(pwd)" && timeout "$TCL_TIMEOUT" $VGCMD "$TCLSH" "$script" ) > "$out" 2>&1 || rc=$?
 
+        if [ $VERBOSE != 0 ] ; then cat "$out"; fi
 	verdict=fail
 	if grep -q "^VERDICT $name pass" "$out" && ! grep -qE '^FAIL|FAIL:' "$out"; then
-		verdict=pass
+                verdict=pass
 	fi
 	hi_emit "$name" "$verdict"
 	if [ "$verdict" = fail ]; then
