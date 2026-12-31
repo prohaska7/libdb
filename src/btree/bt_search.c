@@ -1717,6 +1717,14 @@ __bam_stkrel(dbc, flags)
 		 */
 		if (LF_ISSET(STK_PGONLY))
 			continue;
+                /*
+                 * If the lock is not valid then LPUT and TLPUT
+                 * are nop's. We skip the following code for
+                 * invalid locks to avoid reading lock.mode which
+                 * may be uninitialized for an invalid lock.
+                 */
+                if (!LOCK_ISSET(epg->lock))
+                        continue;
 		if (LF_ISSET(STK_NOLOCK) &&
 		    (epg->lock.mode == DB_LOCK_READ ||
 		    atomic_read(&mpf->mfp->multiversion) == 0)) {
